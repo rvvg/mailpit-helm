@@ -5,8 +5,8 @@ description: >-
   dependency-free chart covering every Mailpit option: restricted Pod Security,
   NetworkPolicy, oauth2-proxy SSO, SMTP/UI/POP3 TLS, relay, Prometheus, Gateway API.
 type: application
-version: 1.0.3
-appVersion: "v1.33.1"
+version: 1.1.0
+appVersion: "v1.34.0"
 kubeVersion: ">=1.25.0-0"
 home: https://github.com/rvvg/mailpit-helm
 icon: https://raw.githubusercontent.com/axllent/mailpit/develop/server/ui/mailpit.svg
@@ -30,10 +30,10 @@ annotations:
   artifacthub.io/category: integration-delivery
   artifacthub.io/operator: "false"
   artifacthub.io/prerelease: "false"
-  artifacthub.io/containsSecurityUpdates: "false"
+  artifacthub.io/containsSecurityUpdates: "true"
   artifacthub.io/images: |
     - name: mailpit
-      image: docker.io/axllent/mailpit:v1.33.1
+      image: docker.io/axllent/mailpit:v1.34.0
       platforms:
         - linux/amd64
         - linux/arm64
@@ -45,8 +45,13 @@ annotations:
     - name: Chart source
       url: https://github.com/rvvg/mailpit-helm
   artifacthub.io/changes: |
-    - kind: changed
-      description: Mailpit v1.33.1 (bug fixes, limits on remote stylesheets fetched by HTML check)
+    - kind: security
+      description: Mailpit v1.34.0 fixes an SMTP server crash on crafted messages (GHSA-v887-64wg-qqc9)
       links:
-        - name: Mailpit v1.33.1 release notes
-          url: https://github.com/axllent/mailpit/releases/tag/v1.33.1
+        - name: GHSA-v887-64wg-qqc9
+          url: https://github.com/axllent/mailpit/security/advisories/GHSA-v887-64wg-qqc9
+    - kind: changed
+      description: Mailpit v1.34.0 (hardening, stricter startup validation; relay config key recipient-allowlist removed upstream, use allowed-recipients)
+      links:
+        - name: Mailpit v1.34.0 release notes
+          url: https://github.com/axllent/mailpit/releases/tag/v1.34.0
