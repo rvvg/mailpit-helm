@@ -90,6 +90,7 @@ spec:
               (list "MP_SMTP_TLS_KEY" $smtpKey)
               (list "MP_SMTP_REQUIRE_STARTTLS" $m.smtp.tls.requireStartTLS)
               (list "MP_SMTP_REQUIRE_TLS" $m.smtp.tls.requireTLS)
+              (list "MP_SMTP_TLS_SESSION_TICKETS" $m.smtp.tls.sessionTickets)
               (list "MP_SMTP_ALLOWED_RECIPIENTS" $m.smtp.allowedRecipients)
               (list "MP_SMTP_MAX_RECIPIENTS" $m.smtp.maxRecipients)
               (list "MP_SMTP_DISABLE_RDNS" $m.smtp.disableRDNS)

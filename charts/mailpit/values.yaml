@@ -146,6 +146,8 @@ mailpit:
       requireStartTLS: false
       # -- Implicit TLS for every connection, disables STARTTLS (`MP_SMTP_REQUIRE_TLS`)
       requireTLS: false
+      # -- Send TLS session tickets to SMTP clients (`MP_SMTP_TLS_SESSION_TICKETS`). Off upstream: Microsoft outbound servers abort the handshake with them
+      sessionTickets: false
       certManager:
         # -- Issue the SMTP certificate with a cert-manager `Certificate`
         enabled: false

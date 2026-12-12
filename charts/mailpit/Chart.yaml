@@ -5,8 +5,8 @@ description: >-
   dependency-free chart covering every Mailpit option: restricted Pod Security,
   NetworkPolicy, oauth2-proxy SSO, SMTP/UI/POP3 TLS, relay, Prometheus, Gateway API.
 type: application
-version: 1.1.1
-appVersion: "v1.34.1"
+version: 1.2.0
+appVersion: "v1.35.0"
 kubeVersion: ">=1.25.0-0"
 home: https://github.com/rvvg/mailpit-helm
 icon: https://raw.githubusercontent.com/axllent/mailpit/develop/server/ui/mailpit.svg
@@ -33,7 +33,7 @@ annotations:
   artifacthub.io/containsSecurityUpdates: "true"
   artifacthub.io/images: |
     - name: mailpit
-      image: docker.io/axllent/mailpit:v1.34.1
+      image: docker.io/axllent/mailpit:v1.35.0
       platforms:
         - linux/amd64
         - linux/arm64
@@ -46,12 +46,14 @@ annotations:
       url: https://github.com/rvvg/mailpit-helm
   artifacthub.io/changes: |
     - kind: security
-      description: Mailpit v1.34.1 hardens the HTML check (remote stylesheet budget, size/concurrency/memory limits) and the message screenshot iframe
+      description: Mailpit v1.35.0 refuses form submissions to the API and from rendered email HTML, and rejects a second MAIL during an open SMTP transaction
       links:
-        - name: Mailpit v1.34.1 release notes
-          url: https://github.com/axllent/mailpit/releases/tag/v1.34.1
+        - name: Mailpit v1.35.0 release notes
+          url: https://github.com/axllent/mailpit/releases/tag/v1.35.0
+    - kind: added
+      description: mailpit.smtp.tls.sessionTickets (MP_SMTP_TLS_SESSION_TICKETS); upstream now disables SMTP TLS session tickets by default
     - kind: changed
-      description: Mailpit v1.34.1 (bug fixes in auto-relay address matching and search paging; API docs now OpenAPI 3.1)
+      description: Mailpit v1.35.0 (Markdown export in HTML Check, TLS/auth recorded in Received header, batched pruning)
       links:
-        - name: Mailpit v1.34.1 release notes
-          url: https://github.com/axllent/mailpit/releases/tag/v1.34.1
+        - name: Mailpit v1.35.0 release notes
+          url: https://github.com/axllent/mailpit/releases/tag/v1.35.0

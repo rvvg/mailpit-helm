@@ -233,6 +233,9 @@
                 "requireTLS": {
                   "type": "boolean"
                 },
+                "sessionTickets": {
+                  "type": "boolean"
+                },
                 "certManager": {
                   "type": "object",
                   "properties": {

@@ -375,6 +375,7 @@ redirected to an SSO login page.
 | `mailpit.smtp.tls.selfSigned` | `false` | Let Mailpit generate a self-signed certificate at startup for the service DNS names (`sans:`). No secret needed |
 | `mailpit.smtp.tls.requireStartTLS` | `false` | Reject commands until the client upgrades with STARTTLS (`MP_SMTP_REQUIRE_STARTTLS`) |
 | `mailpit.smtp.tls.requireTLS` | `false` | Implicit TLS for every connection, disables STARTTLS (`MP_SMTP_REQUIRE_TLS`) |
+| `mailpit.smtp.tls.sessionTickets` | `false` | Send TLS session tickets to SMTP clients (`MP_SMTP_TLS_SESSION_TICKETS`). Off upstream: Microsoft outbound servers abort the handshake with them |
 | `mailpit.smtp.tls.certManager.enabled` | `false` | Issue the SMTP certificate with a cert-manager `Certificate` |
 | `mailpit.smtp.tls.certManager.issuerRef` | `{}` | Issuer reference, e.g. `{kind: ClusterIssuer, name: internal-ca}` |
 | `mailpit.smtp.tls.certManager.dnsNames` | `[]` | Extra DNS names (also used by `selfSigned`). In-cluster service names are always included |
