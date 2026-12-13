@@ -8,7 +8,7 @@ Web UI:            {{ range .Values.ingress.hosts }}{{ if $.Values.ingress.tls }
 Web UI:            {{ range .Values.httpRoute.hostnames }}https://{{ . }}{{ include "mailpit.webroot" $ }} {{ end }}
 {{- else }}
 Web UI:            kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "mailpit.fullname" . }} 8025:{{ .Values.service.httpPort }}
-                   then open http://localhost:8025{{ include "mailpit.webroot" . }}
+                   then open {{ .Values.mailpit.ui.tls.enabled | ternary "https" "http" }}://localhost:8025{{ include "mailpit.webroot" . }}
 {{- end }}
 {{- if not .Values.persistence.enabled }}
 

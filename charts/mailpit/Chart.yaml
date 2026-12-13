@@ -5,7 +5,7 @@ description: >-
   dependency-free chart covering every Mailpit option: restricted Pod Security,
   NetworkPolicy, oauth2-proxy SSO, SMTP/UI/POP3 TLS, relay, Prometheus, Gateway API.
 type: application
-version: 1.2.1
+version: 1.2.2
 appVersion: "v1.35.1"
 kubeVersion: ">=1.25.0-0"
 home: https://github.com/rvvg/mailpit-helm
@@ -30,7 +30,6 @@ annotations:
   artifacthub.io/category: integration-delivery
   artifacthub.io/operator: "false"
   artifacthub.io/prerelease: "false"
-  artifacthub.io/containsSecurityUpdates: "true"
   artifacthub.io/images: |
     - name: mailpit
       image: docker.io/axllent/mailpit:v1.35.1
@@ -45,13 +44,11 @@ annotations:
     - name: Chart source
       url: https://github.com/rvvg/mailpit-helm
   artifacthub.io/changes: |
-    - kind: security
-      description: Mailpit v1.35.1 limits the size of rewritten proxied stylesheets (GHSA-9m8h-fcwh-x67p)
-      links:
-        - name: GHSA-9m8h-fcwh-x67p
-          url: https://github.com/axllent/mailpit/security/advisories/GHSA-9m8h-fcwh-x67p
-    - kind: security
-      description: Mailpit v1.35.1 offers PLAIN/LOGIN SMTP auth only inside TLS (unless allowInsecure), drops logins made before STARTTLS, stops logging SMTP credentials, caps SMTP and POP3 connections at 100 per address
-      links:
-        - name: Mailpit v1.35.1 release notes
-          url: https://github.com/axllent/mailpit/releases/tag/v1.35.1
+    - kind: fixed
+      description: Reject conflicting ports, invalid SMTP authentication and traffic policies, and reserved selector labels
+    - kind: fixed
+      description: Keep SMTP and metrics Service names within 63 characters and show HTTPS for UI TLS
+    - kind: fixed
+      description: Support restricted recipients and NetworkPolicy in helm test
+    - kind: added
+      description: Configurable cluster DNS domain and StatefulSet annotations for external Secret reloaders

@@ -15,3 +15,9 @@ tests:
     asserts:
       - notMatchRegexRaw:
           pattern: networkPolicy.egress allows DNS only
+  - it: uses HTTPS for port forwarding to a TLS UI
+    set:
+      mailpit.ui.tls: {enabled: true, secretName: ui}
+    asserts:
+      - matchRegexRaw:
+          pattern: https://localhost:8025/

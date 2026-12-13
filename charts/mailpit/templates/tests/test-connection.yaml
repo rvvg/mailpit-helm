@@ -5,6 +5,7 @@ metadata:
   labels:
     {{- include "mailpit.auxLabels" . | nindent 4 }}
     app.kubernetes.io/component: test
+    mailpit.io/test-for: {{ include "mailpit.fullname" . | quote }}
   annotations:
     helm.sh/hook: test
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
@@ -28,6 +29,8 @@ spec:
       env:
         - name: SVC
           value: {{ include "mailpit.fullname" . }}
+        - name: SMTP_RECIPIENT
+          value: {{ .Values.tests.smtpRecipient | default "test@example.com" | quote }}
       volumeMounts:
         - name: tmp
           mountPath: /tmp
@@ -40,11 +43,13 @@ spec:
           # asynchronously, the first packets may be rejected.
           curl -fsSk --retry 10 --retry-connrefused --retry-delay 2 {{ $scheme }}://$SVC:{{ .Values.service.httpPort }}{{ include "mailpit.webroot" . }}readyz
           echo "web UI ready"
-          {{- if not (or .Values.mailpit.smtp.auth.enabled .Values.mailpit.smtp.tls.requireTLS .Values.mailpit.smtp.tls.requireStartTLS) }}
+          {{- if include "mailpit.testSmtp" . }}
           printf 'Subject: helm test\r\n\r\nhello from helm test\r\n' > /tmp/message.eml
           curl -fsS --retry 10 --retry-connrefused --retry-delay 2 smtp://$SVC:{{ .Values.service.smtpPort }} \
-            --mail-from test@example.com --mail-rcpt test@example.com -T /tmp/message.eml
+            --mail-from test@example.com --mail-rcpt "$SMTP_RECIPIENT" -T /tmp/message.eml
           echo "SMTP accepted the message"
+          {{- else }}
+          echo "SMTP skipped due to authentication, TLS or recipient restrictions"
           {{- end }}
   volumes:
     - name: tmp

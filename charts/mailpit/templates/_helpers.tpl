@@ -14,6 +14,16 @@
 {{- end }}
 {{- end }}
 
+{{/* Keep the suffix and distinguish long names with a shared prefix. */}}
+{{- define "mailpit.serviceName" -}}
+{{- $base := include "mailpit.fullname" (index . 0) -}}
+{{- $suffix := index . 1 -}}
+{{- if gt (add (len $base) (len $suffix) 1) 63 -}}
+{{- $base = printf "%s-%s" (trunc (int (sub 53 (len $suffix))) $base) (sha256sum $base | trunc 8) -}}
+{{- end -}}
+{{- printf "%s-%s" $base $suffix -}}
+{{- end }}
+
 {{- define "mailpit.selectorLabels" -}}
 app.kubernetes.io/name: {{ include "mailpit.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
@@ -113,7 +123,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{/* In-cluster DNS names of the main service */}}
 {{- define "mailpit.serviceHosts" -}}
 {{- $svc := include "mailpit.fullname" . -}}
-{{- list $svc (printf "%s.%s" $svc .Release.Namespace) (printf "%s.%s.svc" $svc .Release.Namespace) (printf "%s.%s.svc.cluster.local" $svc .Release.Namespace) | toJson -}}
+{{- list $svc (printf "%s.%s" $svc .Release.Namespace) (printf "%s.%s.svc" $svc .Release.Namespace) (printf "%s.%s.svc.%s" $svc .Release.Namespace .Values.clusterDomain) | toJson -}}
 {{- end }}
 
 {{/* MP_ALLOWED_HOSTS: user list + ingress/route hosts + service names + localhost */}}
@@ -144,9 +154,40 @@ httpGet:
 {{- end }}
 {{- end }}
 
+{{/* The test client only supports plain SMTP without authentication. */}}
+{{- define "mailpit.testSmtp" -}}
+{{- $s := .Values.mailpit.smtp -}}
+{{- if not (or $s.auth.enabled $s.tls.requireTLS $s.tls.requireStartTLS (and $s.allowedRecipients (not .Values.tests.smtpRecipient))) }}true{{ end -}}
+{{- end }}
+
 {{/* Fail early on contradictory settings */}}
 {{- define "mailpit.validate" -}}
 {{- $m := .Values.mailpit -}}
+{{- $svc := .Values.service -}}
+{{- $ports := list (int $svc.httpPort) (int $svc.smtpPort) -}}
+{{- if $m.pop3.enabled }}{{ $ports = append $ports (int $svc.pop3Port) }}{{ end -}}
+{{- if ne (len $ports) (len (uniq $ports)) }}
+{{- fail "enabled Service ports must be distinct" }}
+{{- end }}
+{{- if and $m.metrics.enabled (or (has (int $m.metrics.port) (list 8025 1025)) (and $m.pop3.enabled (eq (int $m.metrics.port) 1110))) }}
+{{- fail "mailpit.metrics.port conflicts with an enabled Mailpit listener" }}
+{{- end }}
+{{- with .Values.smtpService }}
+{{- if and .enabled (eq .type "ClusterIP") .externalTrafficPolicy }}
+{{- fail "smtpService.externalTrafficPolicy requires NodePort or LoadBalancer" }}
+{{- end }}
+{{- end }}
+{{- range $key := list "app.kubernetes.io/name" "app.kubernetes.io/instance" }}
+{{- if or (hasKey $.Values.commonLabels $key) (hasKey $.Values.podLabels $key) }}
+{{- fail (printf "selector label %s is reserved" $key) }}
+{{- end }}
+{{- end }}
+{{- if and $m.smtp.auth.enabled $m.smtp.auth.acceptAny }}
+{{- fail "mailpit.smtp.auth.enabled and mailpit.smtp.auth.acceptAny are mutually exclusive" }}
+{{- end }}
+{{- if and $m.smtp.auth.enabled (not (or $m.smtp.tls.enabled $m.smtp.auth.allowInsecure)) }}
+{{- fail "mailpit.smtp.auth.enabled requires mailpit.smtp.tls.enabled or mailpit.smtp.auth.allowInsecure" }}
+{{- end }}
 {{- if and $m.sendApi.auth.enabled $m.sendApi.auth.acceptAny }}
 {{- fail "mailpit.sendApi.auth.enabled and mailpit.sendApi.auth.acceptAny are mutually exclusive" }}
 {{- end }}

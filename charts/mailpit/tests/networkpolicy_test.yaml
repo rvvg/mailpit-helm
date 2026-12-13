@@ -31,3 +31,25 @@ tests:
           value:
             - ports: [{port: metrics, protocol: TCP}]
               from: [{namespaceSelector: {}}]
+
+  - it: allows just the HTTP check with required SMTP TLS
+    set:
+      networkPolicy: {enabled: true, allowSameNamespace: false, allowTestPod: true}
+      fullnameOverride: inbox
+      mailpit.smtp.tls: {enabled: true, selfSigned: true, requireStartTLS: true}
+    asserts:
+      - equal:
+          path: spec.ingress
+          value:
+            - ports: [{port: http, protocol: TCP}]
+              from: [{podSelector: {matchLabels: {mailpit.io/test-for: inbox}}}]
+  - it: allows the SMTP check when it runs
+    set:
+      networkPolicy: {enabled: true, allowSameNamespace: false, allowTestPod: true}
+      fullnameOverride: inbox
+    asserts:
+      - equal:
+          path: spec.ingress[1]
+          value:
+            ports: [{port: smtp, protocol: TCP}]
+            from: [{podSelector: {matchLabels: {mailpit.io/test-for: inbox}}}]

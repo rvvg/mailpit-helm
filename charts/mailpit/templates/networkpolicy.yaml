@@ -16,6 +16,9 @@ spec:
     {{- end }}
   ingress:
     {{- $http := concat (.allowSameNamespace | ternary $same list) .httpFrom }}
+    {{- $test := dict "podSelector" (dict "matchLabels" (dict "mailpit.io/test-for" (include "mailpit.fullname" $))) }}
+    {{- $allowTest := and .allowTestPod (not .allowSameNamespace) }}
+    {{- if $allowTest }}{{ $http = append $http $test }}{{ end }}
     {{- if $http }}
     - ports:
         - port: http
@@ -23,6 +26,7 @@ spec:
       from: {{- toYaml $http | nindent 8 }}
     {{- end }}
     {{- $smtp := concat (.allowSameNamespace | ternary $same list) .smtpFrom }}
+    {{- if and $allowTest (include "mailpit.testSmtp" $) }}{{ $smtp = append $smtp $test }}{{ end }}
     {{- if $smtp }}
     - ports:
         - port: smtp

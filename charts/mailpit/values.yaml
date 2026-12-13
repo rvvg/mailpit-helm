@@ -20,7 +20,11 @@ imagePullSecrets: []
 nameOverride: ""
 # -- Override the full resource names
 fullnameOverride: ""
-# -- Labels added to every resource
+# -- Cluster DNS domain used in service hostnames and SMTP certificate SANs
+clusterDomain: cluster.local
+# -- StatefulSet annotations, e.g. `{"reloader.stakater.com/auto": "true"}` with Stakater Reloader
+statefulsetAnnotations: {}
+# -- Additional labels. Selector labels `app.kubernetes.io/name` and `app.kubernetes.io/instance` are reserved
 commonLabels: {}
 
 serviceAccount:
@@ -123,7 +127,7 @@ mailpit:
 
   smtp:
     auth:
-      # -- Require SMTP authentication from a password file (`MP_SMTP_AUTH_FILE`)
+      # -- Require SMTP authentication from a password file (`MP_SMTP_AUTH_FILE`). Requires TLS or explicit `allowInsecure`. Mutually exclusive with `acceptAny`
       enabled: false
       # -- htpasswd content. Ignored when `existingSecret` is set
       htpasswd: ""
@@ -364,6 +368,8 @@ networkPolicy:
   enabled: false
   # -- Allow all pods of the release namespace to reach the web UI and SMTP
   allowSameNamespace: true
+  # -- Allow same-namespace Pods labelled `mailpit.io/test-for=<fullname>` on ports checked by `helm test`
+  allowTestPod: false
   # -- Peers allowed to reach the web UI/API, e.g. the ingress controller namespace
   httpFrom: []
   #  - namespaceSelector:
@@ -452,5 +458,7 @@ affinity: {}
 topologySpreadConstraints: []
 
 tests:
+  # -- Recipient for the SMTP check. Defaults to `test@example.com` unless `allowedRecipients` is set, in which case an empty value skips SMTP
+  smtpRecipient: ""
   # -- Image used by `helm test`
   image: docker.io/curlimages/curl:8.10.1

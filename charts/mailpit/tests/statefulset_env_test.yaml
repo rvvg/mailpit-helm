@@ -73,6 +73,7 @@ tests:
     template: templates/statefulset.yaml
     set:
       mailpit.ui.auth: {enabled: true, htpasswd: "u:h"}
+      mailpit.smtp.tls: {enabled: true, selfSigned: true}
       mailpit.smtp.auth: {enabled: true, existingSecret: ext, existingSecretKey: k}
     asserts:
       - contains:
@@ -117,3 +118,19 @@ tests:
       - contains:
           path: spec.template.spec.containers[0].ports
           content: {name: metrics, containerPort: 9090, protocol: TCP}
+
+  - it: supports external reloaders and a custom cluster domain
+    template: templates/statefulset.yaml
+    set:
+      statefulsetAnnotations: {reloader.stakater.com/auto: "true"}
+      clusterDomain: internal.example
+      mailpit.smtp.tls: {enabled: true, selfSigned: true}
+    asserts:
+      - equal:
+          path: metadata.annotations["reloader.stakater.com/auto"]
+          value: "true"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MP_SMTP_TLS_CERT
+            value: sans:mp-mailpit,mp-mailpit.mail,mp-mailpit.mail.svc,mp-mailpit.mail.svc.internal.example

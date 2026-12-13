@@ -62,3 +62,60 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: mailpit.pop3.tls.enabled needs mailpit.pop3.tls.secretName
+  - it: rejects duplicate HTTP and SMTP Service ports
+    set:
+      service.smtpPort: 8025
+    asserts:
+      - failedTemplate:
+          errorMessage: enabled Service ports must be distinct
+  - it: checks the POP3 Service port when enabled
+    set:
+      mailpit.pop3: {enabled: true, auth: {existingSecret: pop}}
+      service.pop3Port: 1025
+    asserts:
+      - failedTemplate:
+          errorMessage: enabled Service ports must be distinct
+  - it: checks the metrics listener independently of Service remapping
+    set:
+      service.httpPort: 80
+      mailpit.metrics: {enabled: true, port: 8025}
+    asserts:
+      - failedTemplate:
+          errorMessage: mailpit.metrics.port conflicts with an enabled Mailpit listener
+  - it: checks metrics against enabled POP3
+    set:
+      mailpit.metrics: {enabled: true, port: 1110}
+      mailpit.pop3: {enabled: true, auth: {existingSecret: pop}}
+    asserts:
+      - failedTemplate:
+          errorMessage: mailpit.metrics.port conflicts with an enabled Mailpit listener
+  - it: rejects external traffic policies on ClusterIP
+    set:
+      smtpService: {enabled: true, type: ClusterIP, externalTrafficPolicy: Local}
+    asserts:
+      - failedTemplate:
+          errorMessage: smtpService.externalTrafficPolicy requires NodePort or LoadBalancer
+  - it: rejects SMTP password files combined with acceptAny
+    set:
+      mailpit.smtp.auth: {enabled: true, existingSecret: smtp, acceptAny: true}
+    asserts:
+      - failedTemplate:
+          errorMessage: mailpit.smtp.auth.enabled and mailpit.smtp.auth.acceptAny are mutually exclusive
+  - it: requires TLS for password authentication by default
+    set:
+      mailpit.smtp.auth: {enabled: true, existingSecret: smtp}
+    asserts:
+      - failedTemplate:
+          errorMessage: mailpit.smtp.auth.enabled requires mailpit.smtp.tls.enabled or mailpit.smtp.auth.allowInsecure
+  - it: reserves instance labels
+    set:
+      commonLabels: {app.kubernetes.io/instance: other}
+    asserts:
+      - failedTemplate:
+          errorMessage: selector label app.kubernetes.io/instance is reserved
+  - it: reserves pod name labels
+    set:
+      podLabels: {app.kubernetes.io/name: other}
+    asserts:
+      - failedTemplate:
+          errorMessage: selector label app.kubernetes.io/name is reserved

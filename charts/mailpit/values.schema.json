@@ -47,6 +47,15 @@
     "fullnameOverride": {
       "type": "string"
     },
+    "clusterDomain": {
+      "type": "string",
+      "maxLength": 253,
+      "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?([.][a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$"
+    },
+    "statefulsetAnnotations": {
+      "type": "object",
+      "additionalProperties": {"type": "string"}
+    },
     "commonLabels": {
       "type": "object",
       "additionalProperties": {
@@ -802,6 +811,9 @@
         "enabled": {
           "type": "boolean"
         },
+        "allowTestPod": {
+          "type": "boolean"
+        },
         "allowSameNamespace": {
           "type": "boolean"
         },
@@ -983,6 +995,9 @@
     "tests": {
       "type": "object",
       "properties": {
+        "smtpRecipient": {
+          "type": "string"
+        },
         "image": {
           "type": "string"
         }

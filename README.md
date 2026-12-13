@@ -42,7 +42,7 @@ helm install mailpit oci://ghcr.io/rvvg/charts/mailpit -n mailpit --create-names
 
 ```console
 kubectl -n mailpit port-forward svc/mailpit 8025:8025   # web UI on http://localhost:8025
-helm test mailpit -n mailpit                            # sends a message and checks the UI
+helm test mailpit -n mailpit                            # checks readiness and SMTP acceptance
 ```
 
 Applications send mail to `mailpit.mailpit.svc:1025`.
@@ -76,7 +76,7 @@ cluster integration and complete option coverage.
 | Typed values for all Mailpit runtime options | ✅ | partial |
 | oauth2-proxy SSO helper for ingress-nginx (groups / emails) | ✅ | ❌ |
 | Prometheus metrics on a separate port + ServiceMonitor | ✅ | ❌ |
-| `helm test` (web UI + SMTP round trip) | ✅ | ❌ |
+| `helm test` (HTTP readiness + SMTP acceptance) | ✅ | ❌ |
 | SMTP TLS: existing secret / cert-manager / self-signed at startup | ✅ / ✅ / ✅ | ✅ / ✅ / ✅ |
 | Web UI TLS | ✅ | ✅ |
 | Ingress / Gateway API HTTPRoute | ✅ / ✅ | ✅ / ✅ |
@@ -218,6 +218,12 @@ networkPolicy:
   # egress stays DNS-only: no relay, webhooks, link checks or screenshots of external URLs
 ```
 
+When same-namespace access is disabled, set `networkPolicy.allowTestPod: true` to allow
+the release's test Pod to reach HTTP and, when tested, SMTP. This rule matches any Pod
+in the namespace with the same `mailpit.io/test-for` label. Enable it only in trusted namespaces.
+The SMTP check skips password authentication and mandatory TLS. With recipient restrictions,
+set `tests.smtpRecipient` to an allowed address to run the check.
+
 ### Gateway API
 
 ```yaml
@@ -298,7 +304,25 @@ is read-only. Anything else, including future options, can be passed with `extra
 In-cluster test runners should call the API through the Service, not the Ingress, so they are not
 redirected to an SSO login page.
 
+### External Secret rotation
+
+The chart rolls Pods when chart-managed Secret contents change. For external Secrets,
+including the webhook URL read at startup, install [Stakater Reloader](https://github.com/stakater/Reloader)
+and set the following values for automatic restarts with RollingUpdate:
+
+```yaml
+statefulsetAnnotations:
+  reloader.stakater.com/auto: "true"
+```
+
+Without a controller, change a revision in `podAnnotations` on upgrade or run
+`kubectl -n mailpit rollout restart statefulset/mailpit` after rotation.
+Replacing a Pod discards messages stored in `emptyDir`.
+
 ## Upgrading
+
+- Before upgrading to 1.2.2, enable TLS for SMTP password authentication and remove
+  any selector labels from `commonLabels` and `podLabels`.
 
 - Mailpit stores messages in SQLite, so the chart always runs **one** replica.
 - `volumeClaimTemplates` of a StatefulSet are immutable. To change `persistence.storageClassName`,
@@ -323,7 +347,9 @@ redirected to an SSO login page.
 | `imagePullSecrets` | `[]` | Image pull secrets, e.g. `[{name: regcred}]` |
 | `nameOverride` | `""` | Override the chart name |
 | `fullnameOverride` | `""` | Override the full resource names |
-| `commonLabels` | `{}` | Labels added to every resource |
+| `clusterDomain` | `"cluster.local"` | Cluster DNS domain used in service hostnames and SMTP certificate SANs |
+| `statefulsetAnnotations` | `{}` | StatefulSet annotations, e.g. `{"reloader.stakater.com/auto": "true"}` with Stakater Reloader |
+| `commonLabels` | `{}` | Additional labels. Selector labels `app.kubernetes.io/name` and `app.kubernetes.io/instance` are reserved |
 | `serviceAccount.create` | `true` | Create a dedicated ServiceAccount (Mailpit never talks to the Kubernetes API) |
 | `serviceAccount.name` | `""` | ServiceAccount name. Generated from the fullname when empty |
 | `serviceAccount.annotations` | `{}` | ServiceAccount annotations |
@@ -364,7 +390,7 @@ redirected to an SSO login page.
 | `mailpit.sendApi.auth.existingSecret` | `""` | Existing secret with the htpasswd file |
 | `mailpit.sendApi.auth.existingSecretKey` | `"send-api.htpasswd"` | Key in the secret that holds the htpasswd file |
 | `mailpit.sendApi.auth.acceptAny` | `false` | Accept any credentials (or none) for the Send API (`MP_SEND_API_AUTH_ACCEPT_ANY`). Mutually exclusive with `enabled` |
-| `mailpit.smtp.auth.enabled` | `false` | Require SMTP authentication from a password file (`MP_SMTP_AUTH_FILE`) |
+| `mailpit.smtp.auth.enabled` | `false` | Require SMTP authentication from a password file (`MP_SMTP_AUTH_FILE`). Requires TLS or explicit `allowInsecure`. Mutually exclusive with `acceptAny` |
 | `mailpit.smtp.auth.htpasswd` | `""` | htpasswd content. Ignored when `existingSecret` is set |
 | `mailpit.smtp.auth.existingSecret` | `""` | Existing secret with the htpasswd file |
 | `mailpit.smtp.auth.existingSecretKey` | `"smtp.htpasswd"` | Key in the secret that holds the htpasswd file |
@@ -460,6 +486,7 @@ redirected to an SSO login page.
 | `httpRoute.filters` | `[]` | Extra filters |
 | `networkPolicy.enabled` | `false` | Create a NetworkPolicy. Ingress is limited to the peers below, egress to DNS only |
 | `networkPolicy.allowSameNamespace` | `true` | Allow all pods of the release namespace to reach the web UI and SMTP |
+| `networkPolicy.allowTestPod` | `false` | Allow same-namespace Pods labelled `mailpit.io/test-for=<fullname>` on ports checked by `helm test` |
 | `networkPolicy.httpFrom` | `[]` | Peers allowed to reach the web UI/API, e.g. the ingress controller namespace |
 | `networkPolicy.smtpFrom` | `[]` | Peers allowed to send mail over SMTP |
 | `networkPolicy.metricsFrom` | `[]` | Peers allowed to scrape metrics |
@@ -482,6 +509,7 @@ redirected to an SSO login page.
 | `tolerations` | `[]` | Tolerations |
 | `affinity` | `{}` | Affinity |
 | `topologySpreadConstraints` | `[]` | Topology spread constraints |
+| `tests.smtpRecipient` | `""` | Recipient for the SMTP check. Defaults to `test@example.com` unless `allowedRecipients` is set, in which case an empty value skips SMTP |
 | `tests.image` | `"docker.io/curlimages/curl:8.10.1"` | Image used by `helm test` |
 <!-- PARAMS:END -->
 

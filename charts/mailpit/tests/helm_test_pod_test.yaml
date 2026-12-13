@@ -22,3 +22,27 @@ tests:
       - matchRegex:
           path: spec.containers[0].command[2]
           pattern: curl -fsS --retry 10 --retry-connrefused --retry-delay 2 smtp://
+  - it: skips restricted SMTP without an explicit recipient
+    template: templates/tests/test-connection.yaml
+    set:
+      mailpit.smtp.allowedRecipients: '@internal$'
+      fullnameOverride: inbox
+    asserts:
+      - equal:
+          path: metadata.labels["mailpit.io/test-for"]
+          value: inbox
+      - notMatchRegex:
+          path: spec.containers[0].command[2]
+          pattern: smtp://
+  - it: sends to an explicit recipient
+    template: templates/tests/test-connection.yaml
+    set:
+      mailpit.smtp.allowedRecipients: '@internal$'
+      tests.smtpRecipient: qa@internal
+    asserts:
+      - contains:
+          path: spec.containers[0].env
+          content: {name: SMTP_RECIPIENT, value: qa@internal}
+      - matchRegex:
+          path: spec.containers[0].command[2]
+          pattern: smtp://

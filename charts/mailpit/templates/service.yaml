@@ -30,7 +30,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "mailpit.fullname" . }}-metrics
+  name: {{ include "mailpit.serviceName" (list . "metrics") }}
   labels:
     {{- include "mailpit.labels" . | nindent 4 }}
     app.kubernetes.io/component: metrics
@@ -48,7 +48,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "mailpit.fullname" . }}-smtp
+  name: {{ include "mailpit.serviceName" (list . "smtp") }}
   labels: {{- include "mailpit.labels" . | nindent 4 }}
   {{- with .Values.smtpService.annotations }}
   annotations: {{- toYaml . | nindent 4 }}

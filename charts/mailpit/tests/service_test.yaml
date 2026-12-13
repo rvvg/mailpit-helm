@@ -1,0 +1,18 @@
+suite: Service names
+templates:
+  - templates/service.yaml
+tests:
+  - it: keeps long auxiliary names within 63 characters
+    set:
+      fullnameOverride: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      mailpit.metrics.enabled: true
+      smtpService.enabled: true
+    asserts:
+      - matchRegex:
+          path: metadata.name
+          pattern: '^a{46}-[a-f0-9]{8}-metrics$'
+        documentIndex: 1
+      - matchRegex:
+          path: metadata.name
+          pattern: '^a{49}-[a-f0-9]{8}-smtp$'
+        documentIndex: 2
